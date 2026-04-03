@@ -1,5 +1,7 @@
 import React from "react";
-import { HashRouter, Routes, Route } from "react-router-dom"; 
+import { AuthProvider } from './context/AuthContext.jsx';
+import { HashRouter, Routes, Route, Navigate } from "react-router-dom";
+import { useAuth } from './context/AuthContext.jsx';
 
 // Components
 import NavBar from './components/ui/componentslite/NavBar.jsx';
@@ -22,11 +24,17 @@ import Register from './components/ui/authentication/Register.jsx';
 
 
 function App() {
-  return (
-    <HashRouter>
-      <NavBar /> 
-      
-      <Routes>
+  const { loading } = useAuth();
+  return (
+    <AuthProvider>
+      <HashRouter>
+        <NavBar />
+        {loading ? (
+          <div className="flex items-center justify-center min-h-screen">
+            <div className="text-lg">Loading...</div>
+          </div>
+        ) : (
+          <Routes>
         <Route path="/" element={<Home />} />
         
         {/* Authentication Routes */}
@@ -40,16 +48,43 @@ function App() {
         {/* Job Application Route */}
         <Route path="/apply/:jobId" element={<JobApplicationForm />} /> 
         
-        <Route path="/privacy-policy" element={<PrivacyPolicy />} />
-        <Route path="/profile" element={<Profile />} /> 
+		<Route path="/privacy-policy" element={<PrivacyPolicy />} />
         
         {/* Dashboards Routes */}
-        <Route path="/student/dashboard" element={<StudentDashboard />} /> 
-        <Route path="/alumni/dashboard" element={<AlumniDashboard />} />
-        <Route path="/admin/dashboard" element={<AdminDashboard />} /> 
-      </Routes>
-    </HashRouter>
-  );
+        <Route path="/student/dashboard" element={<ProtectedRoute roles={['student']}>
+          <StudentDashboard />
+        </ProtectedRoute>} /> 
+        <Route path="/alumni/dashboard" element={<ProtectedRoute roles={['alumni', 'alumini']}>
+          <AlumniDashboard />
+        </ProtectedRoute>} />
+        <Route path="/admin/dashboard" element={<ProtectedRoute roles={['admin']}>
+          <AdminDashboard />
+        </ProtectedRoute>} />
+        <Route path="/profile" element={<ProtectedRoute roles={['student', 'alumni', 'admin']}><Profile /></ProtectedRoute>} />
+      </Routes>
+        )}
+      </HashRouter>
+    </AuthProvider>
+  );
 }
+
+const ProtectedRoute = ({ children, roles }) => {
+  const { user, loading } = useAuth();
+  
+  if (loading) {
+    return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
+  }
+  
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+  
+  const userRole = user.role?.toLowerCase();
+  if (roles && !roles.includes(userRole)) {
+    return <Navigate to="/" replace />;
+  }
+  
+  return children;
+};
 
 export default App;

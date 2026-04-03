@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import React, { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext.jsx";
 // Component imports from a UI library (e.g., Shadcn-ui)
 import { Button } from "../button"; 
 import { Popover, PopoverContent, PopoverTrigger } from "../popover"; 
@@ -11,51 +12,27 @@ const PRIMARY_BRAND_COLOR = "#2563EB"; // Blue
 const ACCENT_BRAND_COLOR = "#FA4F09"; // Orange
 
 const NavBar = () => {
-    const [user, setUser] = useState(null);
-    const [isOpen, setIsOpen] = useState(false);
+  const { user, logout } = useAuth();
+  const [isOpen, setIsOpen] = useState(false);
 
-    // Function to check User Data from LocalStorage
-    const checkUser = () => {
-        const userString = localStorage.getItem("user");
-        if (userString) {
-            try {
-                setUser(JSON.parse(userString));
-            } catch (e) {
-                localStorage.removeItem("user");
-                setUser(null);
-            }
-        } else {
-            setUser(null);
-        }
-    };
+  const getDashboardPath = () => {
+    if (!user || !user.role) return "/profile"; 
+    const role = user.role.toLowerCase();
+    if (role === 'admin') return "/admin/dashboard"; 
+    if (role === 'student') return "/student/dashboard";
+    if (role === 'alumni' || role === 'alumini') return "/alumni/dashboard"; 
+    return "/profile"; 
+  };
 
-    // Setup for initial check and storage listener
-    useEffect(() => {
-        checkUser();
-        window.addEventListener('storage', checkUser);
-        return () => window.removeEventListener('storage', checkUser);
-    }, []);
+  const navigate = useNavigate();
+  const handleLogout = () => {
+    logout();
+  };
 
-    // Logout Logic
-    const handleLogout = () => {
-        localStorage.removeItem("user");
-        setUser(null);
-        // Use location.replace to ensure a clean state, typically navigates to the login page.
-        window.location.replace("/login"); 
-    };
-
-    // Determine Dashboard Path based on User Role
-    const getDashboardPath = () => {
-        if (!user || !user.role) return "/profile"; 
-        const role = user.role.toLowerCase();
-        if (role === 'admin') return "/admin/dashboard"; 
-        if (role === 'student') return "/student/dashboard";
-        // Handle common misspelling or variation
-        if (role === 'alumni' || role === 'alumini') return "/alumni/dashboard"; 
-        return "/profile"; 
-    };
-    
-    const dashboardPath = getDashboardPath();
+  const handleDashboard = () => {
+    navigate(getDashboardPath());
+    setIsOpen(false);
+  };
 
     return (
         <div className="fixed top-0 left-0 w-full z-50 bg-white border-b shadow-md">
@@ -129,23 +106,22 @@ const NavBar = () => {
                                 {/* Buttons Section */}
                                 <div className="flex flex-col p-4 space-y-3"> 
                                     {/* 1. Dashboard Button */}
-                                    <Link
-                                        to={dashboardPath}
-                                        onClick={() => setIsOpen(false)}
-                                        className="flex items-center justify-center gap-2 w-full px-3 py-4 bg-[#2563EB] text-white rounded-lg font-semibold shadow hover:bg-blue-700 transition duration-200"
-                                    >
-                                        <LayoutDashboard className="w-5 h-5" />
-                                        <span>Dashboard</span>
-                                    </Link>
+                      <Button
+                        onClick={handleDashboard}
+                        className="flex items-center justify-center gap-2 w-full px-3 py-4 bg-[#2563EB] text-white rounded-lg font-semibold shadow hover:bg-blue-700 transition duration-200"
+                      >
+                        <LayoutDashboard className="w-5 h-5" />
+                        <span>Dashboard</span>
+                      </Button>
 
                                     {/* 2. Logout Button */}
-                                    <Button
-                                        onClick={handleLogout}
-                                        className="flex items-center justify-center gap-2 w-full px-3 py-4 bg-[#FA4F09] text-white rounded-lg font-semibold shadow hover:bg-[#E24407] transition duration-200"
-                                    >
-                                        <LogOut className="w-5 h-5" />
-                                        Logout
-                                    </Button>
+                      <Button
+                        onClick={handleLogout}
+                        className="flex items-center justify-center gap-2 w-full px-3 py-4 bg-[#FA4F09] text-white rounded-lg font-semibold shadow hover:bg-[#E24407] transition duration-200"
+                      >
+                        <LogOut className="w-5 h-5" />
+                        Logout
+                      </Button>
                                 </div>
                             </PopoverContent>
                         </Popover>
