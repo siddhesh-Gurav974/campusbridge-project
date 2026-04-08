@@ -1,12 +1,32 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import JobCards from "./JobCards";
-import { getJobData } from "./JobData.js";
 import { Bookmark, Briefcase, MapPin, Building2, User } from "lucide-react";
 
 const LatestsJob = ({ searchTerm = "" }) => {
   const navigate = useNavigate();
-  const [allJobs] = useState(getJobData());
+  const [allJobs, setAllJobs] = useState([]);
+
+  useEffect(() => {
+    fetch('http://localhost:5000/api/jobs/all')
+      .then(r => r.json())
+      .then(d => {
+        if (d.success) {
+          setAllJobs(d.jobs
+            .filter(j => j.status === 'approved')
+            .map(j => ({
+              id: j.id,
+              title: j.title,
+              company: j.company,
+              location: j.location,
+              description: j.description,
+              alumni: j.alumni_name || 'Alumni',
+              type: 'Full-Time',
+            })));
+        }
+      })
+      .catch(() => {});
+  }, []);
   const [showAll, setShowAll] = useState(false);
 
   // 🎨 CampusBridge Brand Colors (Dark Professional Blue)
@@ -23,7 +43,7 @@ const LatestsJob = ({ searchTerm = "" }) => {
 
   const jobsToShow = showAll ? filteredJobs : filteredJobs.slice(0, 9);
 
-  const handleApplyClick = (jobId) => navigate(`/apply/${jobId}`);
+  const handleApplyClick = (job) => navigate(`/apply/${job.id}`, { state: { job } });
 
   return (
     <section className="max-w-7xl mx-auto my-24 px-4 md:px-8 bg-gray-50/70 py-16">
@@ -36,7 +56,7 @@ const LatestsJob = ({ searchTerm = "" }) => {
           jobsToShow.map((job) => (
             <div
               key={job.id}
-              onClick={() => handleApplyClick(job.id)}
+              onClick={() => handleApplyClick(job)}
               className="relative bg-white rounded-xl shadow-lg hover:shadow-2xl hover:scale-[1.02] transition-all duration-300 p-6 flex flex-col cursor-pointer border border-gray-100"
             >
               {/* Job Type Tag and Bookmark */}
@@ -77,7 +97,7 @@ const LatestsJob = ({ searchTerm = "" }) => {
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
-                    handleApplyClick(job.id);
+                    handleApplyClick(job);
                   }}
                   className={`px-5 py-2 rounded-lg ${primaryBlue} text-white font-semibold ${hoverBlue} transition-all duration-300 text-sm shadow-md shadow-blue-500/30`}
                 >
